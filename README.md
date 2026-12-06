@@ -35,5 +35,5 @@ Ketik pesan di kolom bawah, lalu tekan tombol kirim. Balasan bot akan muncul seb
 | No | Nama | NIM |
 |----|------|-----|
 | 1 | _QUHADJA AFAFA BIRRU AULIYA_ | _25.11.6301_ |
-| 2 | _Nama Anggota 2_ | _NIM_ |
+| 2 | _Muhammad Alexandria Muzis_ | _25.11.6302_ |
 | 3 | _Nama Anggota 3_ | _NIM_ |
