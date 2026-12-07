@@ -34,7 +34,9 @@ Ketik pesan di kolom bawah, lalu tekan tombol kirim. Balasan bot akan muncul seb
 
 | No | Nama | NIM |
 |----|------|-----|
-| 1 | _QUHADJA AFAFA BIRRU AULIYA_ | _25.11.6301_ |
+| 1 | _Quhadja Afafa Birru Auliya_ | _25.11.6301_ |
 | 2 | _Muhammad Alexandria Muzis_ | _25.11.6302_ |
 | 3 | _Cokrowijoyo Maspeke_ | _25.11.6310_ |
-| 4 | _Nama_ | _Nim_ |
+| 4 | _Muchammad Nurul Huda_ | _25.11.6305_ |
+| 5 | _Yusuf Annafi_ | _25.11.6312_ |
+| 6 | _Renaldy Farros Firmansyah_ | _25.11.6338_ |
