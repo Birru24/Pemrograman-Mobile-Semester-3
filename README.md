@@ -34,5 +34,5 @@ Repository kumpulan tugas, praktikum, dan proyek mata kuliah **Pemrograman Mobil
 ---
 
 <p align="center">
-  Dibuat oleh <a href="https://github.com/Birru24"><b>Quhadja Afafa Birru Auliya</b></a> — 25IF01
+  Dibuat oleh <a href="https://github.com/Birru24"><b>Quhadja Afafa Birru Auliya</b></a>
 </p>
