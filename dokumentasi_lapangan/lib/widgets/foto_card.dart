@@ -4,18 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../models/foto_dokumentasi.dart';
 
-/// Kartu satu foto pada galeri dokumentasi.
 class FotoCard extends StatelessWidget {
-  const FotoCard({
-    super.key,
-    required this.foto,
-    required this.onTap,
-    this.onLongPress,
-  });
-
   final FotoDokumentasi foto;
-  final VoidCallback onTap;
-  final VoidCallback? onLongPress;
+  final VoidCallback? onTap;
+
+  const FotoCard({super.key, required this.foto, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -23,19 +16,15 @@ class FotoCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        onLongPress: onLongPress,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: Image.file(
-                File(foto.pathFoto),
+                File(foto.pathTampil),
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const Center(
-                    child: Icon(Icons.broken_image, size: 40),
-                  );
-                },
+                errorBuilder: (context, error, stackTrace) =>
+                    const Center(child: Icon(Icons.broken_image, size: 40)),
               ),
             ),
             Padding(
@@ -44,7 +33,6 @@ class FotoCard extends StatelessWidget {
                 foto.judul,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
           ],
