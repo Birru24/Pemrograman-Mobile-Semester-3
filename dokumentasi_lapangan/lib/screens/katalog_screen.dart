@@ -33,6 +33,24 @@ class _KatalogScreenState extends State<KatalogScreen> {
         title: const Text('Katalog Dokumentasi'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.file_download),
+            tooltip: 'Ekspor CSV',
+            onPressed: () async {
+              try {
+                final path = await provider.eksporCsv();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('CSV tersimpan di: $path')),
+                );
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Gagal ekspor CSV: $e')),
+                );
+              }
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.bar_chart),
             tooltip: 'Statistik',
             onPressed: () {

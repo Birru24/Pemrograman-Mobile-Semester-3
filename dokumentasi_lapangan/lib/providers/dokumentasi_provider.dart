@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../models/foto_dokumentasi.dart';
 import '../models/kategori.dart';
@@ -84,6 +86,37 @@ class DokumentasiProvider extends ChangeNotifier {
 
   Future<List<Map<String, Object?>>> ambilStatistikPerKategori() {
     return _repository.statistikPerKategori();
+  }
+
+  String _amanCsv(String nilai) {
+    if (nilai.contains(',') ||
+        nilai.contains('"') ||
+        nilai.contains('\n') ||
+        nilai.contains('\r')) {
+      return '"${nilai.replaceAll('"', '""')}"';
+    }
+    return nilai;
+  }
+
+  Future<String> eksporCsv() async {
+    final semua = await _repository.getAll();
+    final buffer = StringBuffer();
+    buffer.writeln('id,judul,path_foto,path_permanen,keterangan,waktu_ambil');
+    for (final f in semua) {
+      final kolom = [
+        f.id,
+        f.judul,
+        f.pathFoto,
+        f.pathPermanen ?? '',
+        f.keterangan,
+        f.waktuAmbil.toIso8601String(),
+      ].map(_amanCsv).join(',');
+      buffer.writeln(kolom);
+    }
+    final dir = await getApplicationDocumentsDirectory();
+    final berkas = File(p.join(dir.path, 'katalog.csv'));
+    await berkas.writeAsString(buffer.toString(), flush: true);
+    return berkas.path;
   }
 
   Future<void> imporDataContoh() async {
