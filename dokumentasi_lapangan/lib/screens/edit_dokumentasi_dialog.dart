@@ -17,6 +17,7 @@ class _EditDokumentasiDialogState extends State<EditDokumentasiDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _judul;
   late final TextEditingController _keterangan;
+  late final TextEditingController _lokasi;
   String? _kategoriId;
 
   @override
@@ -25,6 +26,7 @@ class _EditDokumentasiDialogState extends State<EditDokumentasiDialog> {
     _judul = TextEditingController(text: widget.foto.judul);
     _keterangan =
         TextEditingController(text: widget.foto.keterangan);
+    _lokasi = TextEditingController(text: widget.foto.lokasi);
     _kategoriId = widget.foto.kategoriId;
   }
 
@@ -32,6 +34,7 @@ class _EditDokumentasiDialogState extends State<EditDokumentasiDialog> {
   void dispose() {
     _judul.dispose();
     _keterangan.dispose();
+    _lokasi.dispose();
     super.dispose();
   }
 
@@ -62,6 +65,10 @@ class _EditDokumentasiDialogState extends State<EditDokumentasiDialog> {
                     const InputDecoration(labelText: 'Keterangan'),
                 maxLines: 3,
               ),
+              TextFormField(
+                controller: _lokasi,
+                decoration: const InputDecoration(labelText: 'Lokasi'),
+              ),
               if (daftarKategori.isNotEmpty)
                 DropdownButtonFormField<String>(
                   initialValue: _kategoriId,
@@ -90,6 +97,7 @@ class _EditDokumentasiDialogState extends State<EditDokumentasiDialog> {
             final hasil = widget.foto.copyWith(
               judul: _judul.text.trim(),
               keterangan: _keterangan.text.trim(),
+              lokasi: _lokasi.text.trim(),
               kategoriId: _kategoriId,
             );
             await context

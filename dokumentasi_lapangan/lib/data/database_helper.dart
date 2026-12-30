@@ -8,7 +8,7 @@ class DatabaseHelper {
   static const String namaDatabase = 'katalog_dokumentasi.db';
   static const String tabelDokumentasi = 'dokumentasi';
   static const String tabelKategori = 'kategori';
-  static const int versiDatabase = 2;
+  static const int versiDatabase = 3;
 
   Database? _database;
 
@@ -48,7 +48,8 @@ class DatabaseHelper {
         path_permanen TEXT,
         keterangan TEXT,
         waktu_ambil TEXT NOT NULL,
-        kategori_id TEXT REFERENCES $tabelKategori(id)
+        kategori_id TEXT REFERENCES $tabelKategori(id),
+        lokasi TEXT
       )
     ''');
   }
@@ -79,6 +80,11 @@ class DatabaseHelper {
       await _isiKategoriBawaan(db);
       await db.execute(
         'ALTER TABLE $tabelDokumentasi ADD COLUMN kategori_id TEXT REFERENCES $tabelKategori(id)',
+      );
+    }
+    if (oldVersion < 3) {
+      await db.execute(
+        'ALTER TABLE $tabelDokumentasi ADD COLUMN lokasi TEXT',
       );
     }
   }
