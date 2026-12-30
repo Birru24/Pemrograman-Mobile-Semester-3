@@ -59,4 +59,26 @@ class DokumentasiRepository {
       whereArgs: [id],
     );
   }
+
+    Future<List<FotoDokumentasi>> search(String kataKunci) async {
+    final db = await _db;
+    final pola = '%$kataKunci%';
+    final baris = await db.query(
+      DatabaseHelper.tabelDokumentasi,
+      where: 'judul LIKE ? OR keterangan LIKE ?',
+      whereArgs: [pola, pola],
+      orderBy: 'waktu_ambil DESC',
+    );
+    return baris.map(FotoDokumentasi.fromMap).toList();
+  }
+
+  Future<List<FotoDokumentasi>> getAllTerurut(
+      {bool terbaruDulu = true}) async {
+    final db = await _db;
+    final baris = await db.query(
+      DatabaseHelper.tabelDokumentasi,
+      orderBy: terbaruDulu ? 'waktu_ambil DESC' : 'waktu_ambil ASC',
+    );
+    return baris.map(FotoDokumentasi.fromMap).toList();
+  }
 }
