@@ -8,6 +8,9 @@ import '../widgets/empty_state.dart';
 import '../widgets/foto_card.dart';
 import 'detail_foto_screen.dart';
 
+/// Pilihan pengurutan galeri.
+enum ModeUrutan { terbaru, terlama, judulAZ, judulZA }
+
 /// Layar utama: galeri foto dokumentasi lapangan.
 class GaleriScreen extends StatefulWidget {
   const GaleriScreen({super.key});
@@ -18,8 +21,41 @@ class GaleriScreen extends StatefulWidget {
 
 class _GaleriScreenState extends State<GaleriScreen> {
   final Set<String> _idTerpilih = {};
+  final TextEditingController _cariController = TextEditingController();
+  String _kataKunci = '';
+  ModeUrutan _modeUrutan = ModeUrutan.terbaru;
 
   bool get _modeSeleksi => _idTerpilih.isNotEmpty;
+
+  @override
+  void dispose() {
+    _cariController.dispose();
+    super.dispose();
+  }
+
+  List<FotoDokumentasi> _saringDanUrutkan(List<FotoDokumentasi> sumber) {
+    final kunci = _kataKunci.trim().toLowerCase();
+    final hasil = List<FotoDokumentasi>.of(
+      kunci.isEmpty
+          ? sumber
+          : sumber.where((f) => f.judul.toLowerCase().contains(kunci)),
+    );
+    switch (_modeUrutan) {
+      case ModeUrutan.terbaru:
+        hasil.sort((a, b) => b.waktuAmbil.compareTo(a.waktuAmbil));
+      case ModeUrutan.terlama:
+        hasil.sort((a, b) => a.waktuAmbil.compareTo(b.waktuAmbil));
+      case ModeUrutan.judulAZ:
+        hasil.sort(
+          (a, b) => a.judul.toLowerCase().compareTo(b.judul.toLowerCase()),
+        );
+      case ModeUrutan.judulZA:
+        hasil.sort(
+          (a, b) => b.judul.toLowerCase().compareTo(a.judul.toLowerCase()),
+        );
+    }
+    return hasil;
+  }
 
   void _ubahSeleksi(String id) {
     setState(() {
@@ -81,25 +117,83 @@ class _GaleriScreenState extends State<GaleriScreen> {
                   onPressed: () => _konfirmasiHapusBanyak(context, provider),
                 ),
               ]
-            : null,
+            : [
+                PopupMenuButton<ModeUrutan>(
+                  icon: const Icon(Icons.sort),
+                  tooltip: 'Urutkan',
+                  initialValue: _modeUrutan,
+                  onSelected: (mode) => setState(() => _modeUrutan = mode),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: ModeUrutan.terbaru,
+                      child: Text('Terbaru'),
+                    ),
+                    PopupMenuItem(
+                      value: ModeUrutan.terlama,
+                      child: Text('Terlama'),
+                    ),
+                    PopupMenuItem(
+                      value: ModeUrutan.judulAZ,
+                      child: Text('Judul A–Z'),
+                    ),
+                    PopupMenuItem(
+                      value: ModeUrutan.judulZA,
+                      child: Text('Judul Z–A'),
+                    ),
+                  ],
+                ),
+              ],
       ),
       body: Consumer<DokumentasiProvider>(
         builder: (context, provider, child) {
           if (provider.kosong) return const EmptyState();
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate:
-                const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 0.85,
-            ),
-            itemCount: provider.daftarFoto.length,
-            itemBuilder: (context, indeks) {
-              final foto = provider.daftarFoto[indeks];
-              return _itemGaleri(context, provider, foto);
-            },
+          final daftarTampil = _saringDanUrutkan(provider.daftarFoto);
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: TextField(
+                  controller: _cariController,
+                  decoration: InputDecoration(
+                    hintText: 'Cari foto berdasarkan judul...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _kataKunci.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _cariController.clear();
+                              setState(() => _kataKunci = '');
+                            },
+                          )
+                        : null,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onChanged: (nilai) => setState(() => _kataKunci = nilai),
+                ),
+              ),
+              Expanded(
+                child: daftarTampil.isEmpty
+                    ? const Center(
+                        child: Text('Tidak ada foto yang cocok.'),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.all(16),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 0.85,
+                        ),
+                        itemCount: daftarTampil.length,
+                        itemBuilder: (context, indeks) {
+                          final foto = daftarTampil[indeks];
+                          return _itemGaleri(context, provider, foto);
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),
