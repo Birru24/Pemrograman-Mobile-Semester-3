@@ -16,13 +16,30 @@ class KatalogScreen extends StatefulWidget {
 
 class _KatalogScreenState extends State<KatalogScreen> {
   bool _terbaruDulu = true;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_saatGulir);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<DokumentasiProvider>().muat();
     });
+  }
+
+  void _saatGulir() {
+    if (!_scrollController.hasClients) return;
+    final posisi = _scrollController.position;
+    if (posisi.pixels >= posisi.maxScrollExtent - 120) {
+      context.read<DokumentasiProvider>().muatLagi();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_saatGulir);
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -122,8 +139,23 @@ class _KatalogScreenState extends State<KatalogScreen> {
                     ? const Center(
                         child: Text('Belum ada data dokumentasi.'))
                     : ListView.builder(
-                        itemCount: provider.daftar.length,
+                        controller: _scrollController,
+                        itemCount: provider.daftar.length +
+                            (provider.masihAdaData ? 1 : 0),
                         itemBuilder: (context, index) {
+                          if (index == provider.daftar.length) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: provider.sedangMuatLagi
+                                    ? const CircularProgressIndicator()
+                                    : OutlinedButton(
+                                        onPressed: provider.muatLagi,
+                                        child: const Text('Muat Lagi'),
+                                      ),
+                              ),
+                            );
+                          }
                           final foto = provider.daftar[index];
                           final berkas = File(foto.pathTampil);
                           final labelKategori =

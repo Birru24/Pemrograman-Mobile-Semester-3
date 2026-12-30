@@ -112,6 +112,27 @@ class DokumentasiRepository {
     return baris.map(FotoDokumentasi.fromMap).toList();
   }
 
+  Future<List<FotoDokumentasi>> getPaginated({
+    required int limit,
+    required int offset,
+    String? kategoriId,
+    bool terbaruDulu = true,
+  }) async {
+    final db = await _db;
+    final arah = terbaruDulu ? 'DESC' : 'ASC';
+    final baris = kategoriId == null
+        ? await db.rawQuery(
+            '$_selectJoin ORDER BY d.waktu_ambil $arah LIMIT ? OFFSET ?',
+            [limit, offset],
+          )
+        : await db.rawQuery(
+            '$_selectJoin WHERE d.kategori_id = ? '
+            'ORDER BY d.waktu_ambil $arah LIMIT ? OFFSET ?',
+            [kategoriId, limit, offset],
+          );
+    return baris.map(FotoDokumentasi.fromMap).toList();
+  }
+
   Future<void> insertBatch(List<FotoDokumentasi> daftar) async {
     final db = await _db;
     await db.transaction((txn) async {
