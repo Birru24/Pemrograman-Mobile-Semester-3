@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/dokumentasi_provider.dart';
 import 'detail_foto_screen.dart';
+import 'statistik_screen.dart';
 
 class KatalogScreen extends StatefulWidget {
   const KatalogScreen({super.key});
@@ -31,6 +32,16 @@ class _KatalogScreenState extends State<KatalogScreen> {
       appBar: AppBar(
         title: const Text('Katalog Dokumentasi'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.bar_chart),
+            tooltip: 'Statistik',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const StatistikScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.sort),
             tooltip: 'Urutkan',

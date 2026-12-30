@@ -126,4 +126,16 @@ class DokumentasiRepository {
       await batch.commit(noResult: true);
     });
   }
+
+  Future<List<Map<String, Object?>>> statistikPerKategori() async {
+    final db = await _db;
+    return db.rawQuery('''
+      SELECT COALESCE(k.nama, 'Tanpa Kategori') AS kategori,
+             COUNT(d.id) AS jumlah
+      FROM ${DatabaseHelper.tabelDokumentasi} d
+      LEFT JOIN ${DatabaseHelper.tabelKategori} k ON d.kategori_id = k.id
+      GROUP BY d.kategori_id
+      ORDER BY jumlah DESC
+    ''');
+  }
 }

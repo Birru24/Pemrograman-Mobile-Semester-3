@@ -82,6 +82,10 @@ class DokumentasiProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<List<Map<String, Object?>>> ambilStatistikPerKategori() {
+    return _repository.statistikPerKategori();
+  }
+
   Future<void> imporDataContoh() async {
     final sekarang = DateTime.now();
     await _repository.insertBatch([
