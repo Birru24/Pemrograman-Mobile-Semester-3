@@ -16,11 +16,19 @@ class DaftarBerkasScreen extends StatefulWidget {
 
 class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
   late Future<List<(File, int, DateTime)>> _berkasFuture;
+  final TextEditingController _cariController = TextEditingController();
+  String _kataKunci = '';
 
   @override
   void initState() {
     super.initState();
     _berkasFuture = _muatBerkas();
+  }
+
+  @override
+  void dispose() {
+    _cariController.dispose();
+    super.dispose();
   }
 
   Future<List<(File, int, DateTime)>> _muatBerkas() async {
@@ -100,55 +108,103 @@ class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
               child: Text('Belum ada berkas di penyimpanan permanen.'),
             );
           }
-          return ListView.builder(
-            itemCount: daftar.length,
-            itemBuilder: (context, indeks) {
-              final (berkas, ukuran, diubah) = daftar[indeks];
-              final gambar = _berkasGambar(berkas.path);
-              return ListTile(
-                leading: gambar
-                    ? Image.file(berkas, width: 56, height: 56, fit: BoxFit.cover)
-                    : const Icon(Icons.description, size: 40),
-                title: Text(namaBerkas(berkas.path)),
-                subtitle: Text(
-                  '${formatUkuran(ukuran)} • ${formatTanggal(diubah)}',
+          final kunci = _kataKunci.trim().toLowerCase();
+          final tersaring = kunci.isEmpty
+              ? daftar
+              : daftar
+                  .where(
+                    (item) => namaBerkas(item.$1.path)
+                        .toLowerCase()
+                        .contains(kunci),
+                  )
+                  .toList();
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: TextField(
+                  controller: _cariController,
+                  decoration: InputDecoration(
+                    hintText: 'Cari nama berkas...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _kataKunci.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _cariController.clear();
+                              setState(() => _kataKunci = '');
+                            },
+                          )
+                        : null,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onChanged: (nilai) => setState(() => _kataKunci = nilai),
                 ),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete),
-                  tooltip: 'Hapus berkas',
-                  onPressed: () => _konfirmasiHapus(berkas),
-                ),
-                onTap: gambar
-                    ? () {
-                        final provider =
-                            context.read<DokumentasiProvider>();
-                        final cocok = provider.daftarFoto.where(
-                          (item) => item.pathTampil == berkas.path,
-                        );
-                        if (cocok.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Metadata foto tidak ditemukan.',
-                              ),
+              ),
+              Expanded(
+                child: tersaring.isEmpty
+                    ? const Center(
+                        child: Text('Tidak ada berkas yang cocok.'),
+                      )
+                    : ListView.builder(
+                        itemCount: tersaring.length,
+                        itemBuilder: (context, indeks) {
+                          final (berkas, ukuran, diubah) = tersaring[indeks];
+                          final gambar = _berkasGambar(berkas.path);
+                          return ListTile(
+                            leading: gambar
+                                ? Image.file(
+                                    berkas,
+                                    width: 56,
+                                    height: 56,
+                                    fit: BoxFit.cover,
+                                  )
+                                : const Icon(Icons.description, size: 40),
+                            title: Text(namaBerkas(berkas.path)),
+                            subtitle: Text(
+                              '${formatUkuran(ukuran)} • ${formatTanggal(diubah)}',
                             ),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete),
+                              tooltip: 'Hapus berkas',
+                              onPressed: () => _konfirmasiHapus(berkas),
+                            ),
+                            onTap: gambar
+                                ? () {
+                                    final provider =
+                                        context.read<DokumentasiProvider>();
+                                    final cocok = provider.daftarFoto.where(
+                                      (item) => item.pathTampil == berkas.path,
+                                    );
+                                    if (cocok.isEmpty) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Metadata foto tidak ditemukan.',
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    final foto = cocok.first;
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => DetailFotoScreen(
+                                          foto: foto,
+                                          pathFoto: foto.pathTampil,
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                : null,
                           );
-                          return;
-                        }
-                        final foto = cocok.first;
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => DetailFotoScreen(
-                              foto: foto,
-                              pathFoto: foto.pathTampil,
-                            ),
-                          ),
-                        );
-                      }
-                    : null,
-              );
-            },
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),
