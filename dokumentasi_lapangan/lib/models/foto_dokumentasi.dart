@@ -52,4 +52,26 @@ class FotoDokumentasi {
       waktuAmbil: DateTime.parse(json['waktuAmbil'] as String),
     );
   }
+
+  Map<String, Object?> toMap() {
+    return {
+      'id': id,
+      'judul': judul,
+      'path_foto': pathFoto,
+      'path_permanen': pathPermanen,
+      'keterangan': keterangan,
+      'waktu_ambil': waktuAmbil.toIso8601String(),
+    };
+  }
+
+  factory FotoDokumentasi.fromMap(Map<String, Object?> map) {
+    return FotoDokumentasi(
+      id: map['id'] as String,
+      judul: map['judul'] as String,
+      pathFoto: map['path_foto'] as String,
+      pathPermanen: map['path_permanen'] as String?,
+      keterangan: (map['keterangan'] as String?) ?? '',
+      waktuAmbil: DateTime.parse(map['waktu_ambil'] as String),
+    );
+  }
 }
