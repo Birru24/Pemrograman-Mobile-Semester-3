@@ -7,6 +7,8 @@ import '../providers/dokumentasi_provider.dart';
 import '../utils/format_ukuran.dart';
 import 'detail_foto_screen.dart';
 
+enum UrutanBerkas { terbaru, terlama, terbesar, terkecil }
+
 class DaftarBerkasScreen extends StatefulWidget {
   const DaftarBerkasScreen({super.key});
 
@@ -18,6 +20,7 @@ class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
   late Future<List<(File, int, DateTime)>> _berkasFuture;
   final TextEditingController _cariController = TextEditingController();
   String _kataKunci = '';
+  UrutanBerkas _urutan = UrutanBerkas.terbaru;
 
   @override
   void initState() {
@@ -86,6 +89,30 @@ class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
       appBar: AppBar(
         title: const Text('Daftar Berkas'),
         actions: [
+          PopupMenuButton<UrutanBerkas>(
+            icon: const Icon(Icons.sort),
+            tooltip: 'Urutkan berkas',
+            initialValue: _urutan,
+            onSelected: (pilihan) => setState(() => _urutan = pilihan),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: UrutanBerkas.terbaru,
+                child: Text('Tanggal Terbaru'),
+              ),
+              PopupMenuItem(
+                value: UrutanBerkas.terlama,
+                child: Text('Tanggal Terlama'),
+              ),
+              PopupMenuItem(
+                value: UrutanBerkas.terbesar,
+                child: Text('Ukuran Terbesar'),
+              ),
+              PopupMenuItem(
+                value: UrutanBerkas.terkecil,
+                child: Text('Ukuran Terkecil'),
+              ),
+            ],
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Segarkan',
@@ -109,15 +136,25 @@ class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
             );
           }
           final kunci = _kataKunci.trim().toLowerCase();
-          final tersaring = kunci.isEmpty
-              ? daftar
-              : daftar
-                  .where(
+          final tersaring = List<(File, int, DateTime)>.of(
+            kunci.isEmpty
+                ? daftar
+                : daftar.where(
                     (item) => namaBerkas(item.$1.path)
                         .toLowerCase()
                         .contains(kunci),
-                  )
-                  .toList();
+                  ),
+          );
+          switch (_urutan) {
+            case UrutanBerkas.terbaru:
+              tersaring.sort((a, b) => b.$3.compareTo(a.$3));
+            case UrutanBerkas.terlama:
+              tersaring.sort((a, b) => a.$3.compareTo(b.$3));
+            case UrutanBerkas.terbesar:
+              tersaring.sort((a, b) => b.$2.compareTo(a.$2));
+            case UrutanBerkas.terkecil:
+              tersaring.sort((a, b) => a.$2.compareTo(b.$2));
+          }
           return Column(
             children: [
               Padding(
