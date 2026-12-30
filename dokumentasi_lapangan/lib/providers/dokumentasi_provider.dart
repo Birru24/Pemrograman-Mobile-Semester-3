@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../models/foto_dokumentasi.dart';
+import '../models/kategori.dart';
 import '../repositories/dokumentasi_repository.dart';
 
 class DokumentasiProvider extends ChangeNotifier {
@@ -14,15 +15,27 @@ class DokumentasiProvider extends ChangeNotifier {
   List<FotoDokumentasi> _daftar = [];
   List<FotoDokumentasi> get daftar => List.unmodifiable(_daftar);
 
+  List<Kategori> _daftarKategori = [];
+  List<Kategori> get daftarKategori => List.unmodifiable(_daftarKategori);
+
+  String? _kategoriTerpilih;
+  String? get kategoriTerpilih => _kategoriTerpilih;
+
   bool _memuat = false;
   bool get memuat => _memuat;
 
   Future<void> muat() async {
     _memuat = true;
     notifyListeners();
-    _daftar = await _repository.getAll();
+    _daftarKategori = await _repository.getAllKategori();
+    _daftar = await _repository.getAll(kategoriId: _kategoriTerpilih);
     _memuat = false;
     notifyListeners();
+  }
+
+  Future<void> filterKategori(String? kategoriId) async {
+    _kategoriTerpilih = kategoriId;
+    await muat();
   }
 
   Future<void> tambah(FotoDokumentasi foto) async {
@@ -37,7 +50,6 @@ class DokumentasiProvider extends ChangeNotifier {
 
   Future<void> hapus(FotoDokumentasi foto) async {
     await _repository.delete(foto.id);
-    // Hapus berkas pathFoto dan pathPermanen (bila ada dan berbeda).
     final daftarPath = <String>{
       foto.pathFoto,
       if (foto.pathPermanen != null) foto.pathPermanen!,
@@ -54,14 +66,19 @@ class DokumentasiProvider extends ChangeNotifier {
 
   Future<void> cari(String kataKunci) async {
     _daftar = kataKunci.trim().isEmpty
-        ? await _repository.getAll()
-        : await _repository.search(kataKunci.trim());
+        ? await _repository.getAll(kategoriId: _kategoriTerpilih)
+        : await _repository.search(
+            kataKunci.trim(),
+            kategoriId: _kategoriTerpilih,
+          );
     notifyListeners();
   }
 
   Future<void> urutkan({required bool terbaruDulu}) async {
-    _daftar =
-        await _repository.getAllTerurut(terbaruDulu: terbaruDulu);
+    _daftar = await _repository.getAllTerurut(
+      terbaruDulu: terbaruDulu,
+      kategoriId: _kategoriTerpilih,
+    );
     notifyListeners();
   }
 
@@ -75,6 +92,7 @@ class DokumentasiProvider extends ChangeNotifier {
         judul: 'Contoh: Gerbang Kampus',
         keterangan: 'Data contoh hasil impor batch',
         waktuAmbil: sekarang,
+        kategoriId: 'kat-lapangan',
       ),
       FotoDokumentasi(
         id: 'contoh-2',
@@ -83,6 +101,7 @@ class DokumentasiProvider extends ChangeNotifier {
         judul: 'Contoh: Ruang Praktikum',
         keterangan: 'Data contoh hasil impor batch',
         waktuAmbil: sekarang.subtract(const Duration(minutes: 5)),
+        kategoriId: 'kat-lab',
       ),
     ]);
     await muat();

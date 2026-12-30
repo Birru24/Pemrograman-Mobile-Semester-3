@@ -17,6 +17,7 @@ class _EditDokumentasiDialogState extends State<EditDokumentasiDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _judul;
   late final TextEditingController _keterangan;
+  String? _kategoriId;
 
   @override
   void initState() {
@@ -24,6 +25,7 @@ class _EditDokumentasiDialogState extends State<EditDokumentasiDialog> {
     _judul = TextEditingController(text: widget.foto.judul);
     _keterangan =
         TextEditingController(text: widget.foto.keterangan);
+    _kategoriId = widget.foto.kategoriId;
   }
 
   @override
@@ -35,30 +37,46 @@ class _EditDokumentasiDialogState extends State<EditDokumentasiDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final daftarKategori = context.read<DokumentasiProvider>().daftarKategori;
     return AlertDialog(
       title: const Text('Edit Dokumentasi'),
       content: Form(
         key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _judul,
-              decoration: const InputDecoration(labelText: 'Judul'),
-              validator: (nilai) {
-                if (nilai == null || nilai.trim().length < 3) {
-                  return 'Judul minimal 3 karakter';
-                }
-                return null;
-              },
-            ),
-            TextFormField(
-              controller: _keterangan,
-              decoration:
-                  const InputDecoration(labelText: 'Keterangan'),
-              maxLines: 3,
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _judul,
+                decoration: const InputDecoration(labelText: 'Judul'),
+                validator: (nilai) {
+                  if (nilai == null || nilai.trim().length < 3) {
+                    return 'Judul minimal 3 karakter';
+                  }
+                  return null;
+                },
+              ),
+              TextFormField(
+                controller: _keterangan,
+                decoration:
+                    const InputDecoration(labelText: 'Keterangan'),
+                maxLines: 3,
+              ),
+              if (daftarKategori.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: _kategoriId,
+                  decoration: const InputDecoration(labelText: 'Kategori'),
+                  items: [
+                    for (final kat in daftarKategori)
+                      DropdownMenuItem(
+                        value: kat.id,
+                        child: Text(kat.nama),
+                      ),
+                  ],
+                  onChanged: (nilai) => setState(() => _kategoriId = nilai),
+                ),
+            ],
+          ),
         ),
       ),
       actions: [
@@ -72,6 +90,7 @@ class _EditDokumentasiDialogState extends State<EditDokumentasiDialog> {
             final hasil = widget.foto.copyWith(
               judul: _judul.text.trim(),
               keterangan: _keterangan.text.trim(),
+              kategoriId: _kategoriId,
             );
             await context
                 .read<DokumentasiProvider>()

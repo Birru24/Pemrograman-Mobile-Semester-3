@@ -49,7 +49,7 @@ class _KatalogScreenState extends State<KatalogScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
             child: TextField(
               decoration: const InputDecoration(
                 labelText: 'Cari judul atau keterangan',
@@ -59,6 +59,33 @@ class _KatalogScreenState extends State<KatalogScreen> {
               onChanged: provider.cari,
             ),
           ),
+          if (provider.daftarKategori.isNotEmpty)
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: const Text('Semua'),
+                      selected: provider.kategoriTerpilih == null,
+                      onSelected: (_) => provider.filterKategori(null),
+                    ),
+                  ),
+                  for (final kat in provider.daftarKategori)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(kat.nama),
+                        selected: provider.kategoriTerpilih == kat.id,
+                        onSelected: (_) => provider.filterKategori(kat.id),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           Expanded(
             child: provider.memuat
                 ? const Center(child: CircularProgressIndicator())
@@ -70,17 +97,22 @@ class _KatalogScreenState extends State<KatalogScreen> {
                         itemBuilder: (context, index) {
                           final foto = provider.daftar[index];
                           final berkas = File(foto.pathTampil);
+                          final labelKategori =
+                              foto.namaKategori ?? 'Tanpa Kategori';
                           return ListTile(
                             leading: berkas.existsSync()
-                                ? Image.file(berkas,
+                                ? Image.file(
+                                    berkas,
                                     width: 56,
                                     height: 56,
-                                    fit: BoxFit.cover)
+                                    fit: BoxFit.cover,
+                                  )
                                 : const Icon(Icons.image_not_supported,
                                     size: 40),
                             title: Text(foto.judul),
                             subtitle: Text(
-                                '${foto.keterangan}\n${foto.waktuAmbil}'),
+                              '[$labelKategori] ${foto.keterangan}\n${foto.waktuAmbil}',
+                            ),
                             isThreeLine: true,
                             onTap: () {
                               Navigator.push(

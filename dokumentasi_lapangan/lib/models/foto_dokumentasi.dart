@@ -5,6 +5,8 @@ class FotoDokumentasi {
   final String judul;
   final String keterangan;
   final DateTime waktuAmbil;
+  final String? kategoriId;
+  final String? namaKategori;
 
   const FotoDokumentasi({
     required this.id,
@@ -13,6 +15,8 @@ class FotoDokumentasi {
     required this.judul,
     this.keterangan = '',
     required this.waktuAmbil,
+    this.kategoriId,
+    this.namaKategori,
   });
 
   /// Path yang ditampilkan UI: utamakan berkas permanen.
@@ -22,6 +26,8 @@ class FotoDokumentasi {
     String? pathPermanen,
     String? judul,
     String? keterangan,
+    String? kategoriId,
+    String? namaKategori,
   }) {
     return FotoDokumentasi(
       id: id,
@@ -30,6 +36,8 @@ class FotoDokumentasi {
       judul: judul ?? this.judul,
       keterangan: keterangan ?? this.keterangan,
       waktuAmbil: waktuAmbil,
+      kategoriId: kategoriId ?? this.kategoriId,
+      namaKategori: namaKategori ?? this.namaKategori,
     );
   }
 
@@ -40,6 +48,7 @@ class FotoDokumentasi {
         'judul': judul,
         'keterangan': keterangan,
         'waktuAmbil': waktuAmbil.toIso8601String(),
+        'kategoriId': kategoriId,
       };
 
   factory FotoDokumentasi.fromJson(Map<String, dynamic> json) {
@@ -50,6 +59,7 @@ class FotoDokumentasi {
       judul: json['judul'] as String,
       keterangan: (json['keterangan'] as String?) ?? '',
       waktuAmbil: DateTime.parse(json['waktuAmbil'] as String),
+      kategoriId: json['kategoriId'] as String?,
     );
   }
 
@@ -61,6 +71,7 @@ class FotoDokumentasi {
       'path_permanen': pathPermanen,
       'keterangan': keterangan,
       'waktu_ambil': waktuAmbil.toIso8601String(),
+      'kategori_id': kategoriId,
     };
   }
 
@@ -72,6 +83,8 @@ class FotoDokumentasi {
       pathPermanen: map['path_permanen'] as String?,
       keterangan: (map['keterangan'] as String?) ?? '',
       waktuAmbil: DateTime.parse(map['waktu_ambil'] as String),
+      kategoriId: map['kategori_id'] as String?,
+      namaKategori: map['nama_kategori'] as String?,
     );
   }
 }
