@@ -106,4 +106,40 @@ class PenyimpananService {
       return [];
     }
   }
+
+  /// Menyalin catatan JSON menjadi berkas backup bertanggal di direktori permanen.
+  Future<String> backupCatatanJson() async {
+    final sumber = await _berkasCatatan();
+    if (!await sumber.exists()) {
+      throw FileSystemException('Catatan JSON belum tersedia', sumber.path);
+    }
+    final dir = await direktoriPermanen();
+    final stempel = DateTime.now().millisecondsSinceEpoch;
+    final tujuan = File('${dir.path}/catatan_backup_$stempel.json');
+    final hasil = await sumber.copy(tujuan.path);
+    return hasil.path;
+  }
+
+  /// Mendaftar seluruh berkas backup catatan JSON di direktori permanen.
+  Future<List<File>> daftarBackupCatatan() async {
+    final semua = await daftarBerkas();
+    return semua.where((f) {
+      final nama = f.path.split('/').last;
+      return nama.startsWith('catatan_backup_') && nama.endsWith('.json');
+    }).toList();
+  }
+
+  /// Memulihkan catatan JSON dari berkas backup terpilih.
+  Future<void> pulihkanCatatanJson(String pathBackup) async {
+    final dir = await direktoriPermanen();
+    if (!pathBackup.startsWith('${dir.path}/')) {
+      throw ArgumentError('Berkas backup harus berada di direktori aplikasi.');
+    }
+    final sumber = File(pathBackup);
+    if (!await sumber.exists()) {
+      throw FileSystemException('Berkas backup tidak ditemukan', pathBackup);
+    }
+    final tujuan = await _berkasCatatan();
+    await sumber.copy(tujuan.path);
+  }
 }

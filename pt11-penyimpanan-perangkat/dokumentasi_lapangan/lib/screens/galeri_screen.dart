@@ -28,6 +28,27 @@ class GaleriScreen extends StatelessWidget {
         title: const Text('Dokumentasi Lapangan'),
         actions: [
           IconButton(
+            icon: Icon(
+              provider.kompresAktif ? Icons.compress : Icons.hd_outlined,
+            ),
+            tooltip: provider.kompresAktif
+                ? 'Kompresi Aktif (ketuk untuk matikan)'
+                : 'Kompresi Nonaktif (ketuk untuk aktifkan)',
+            onPressed: () {
+              final baru = !provider.kompresAktif;
+              provider.aturKompres(baru);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    baru
+                        ? 'Kompresi foto aktif (max 1280px, kualitas 70%).'
+                        : 'Kompresi foto dimatikan (ukuran asli).',
+                  ),
+                ),
+              );
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.folder_open),
             tooltip: 'Daftar Berkas',
             onPressed: () {

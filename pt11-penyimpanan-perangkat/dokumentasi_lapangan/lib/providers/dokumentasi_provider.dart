@@ -18,11 +18,18 @@ class DokumentasiProvider extends ChangeNotifier {
 
   final List<FotoDokumentasi> _daftarFoto = [];
   bool _isLoading = false;
+  bool _kompresAktif = true;
   String? _pesanError;
 
   List<FotoDokumentasi> get daftarFoto => List.unmodifiable(_daftarFoto);
   bool get isLoading => _isLoading;
+  bool get kompresAktif => _kompresAktif;
   String? get pesanError => _pesanError;
+
+  void aturKompres(bool aktif) {
+    _kompresAktif = aktif;
+    notifyListeners();
+  }
 
   void bersihkanError() {
     _pesanError = null;
@@ -36,13 +43,16 @@ class DokumentasiProvider extends ChangeNotifier {
     String keterangan = '',
   }) async {
     final pathCache = dariKamera
-        ? await _kameraService.ambilDariKamera()
-        : await _kameraService.pilihDariGaleri();
+        ? await _kameraService.ambilDariKamera(kompres: _kompresAktif)
+        : await _kameraService.pilihDariGaleri(kompres: _kompresAktif);
     if (pathCache == null) return false; // pengguna membatalkan
+    final ket = keterangan.isEmpty
+        ? (_kompresAktif ? 'Terkompresi (1280px, 70%)' : 'Ukuran asli')
+        : keterangan;
     return tambahFotoDariCache(
       pathCache,
       judul: judul,
-      keterangan: keterangan,
+      keterangan: ket,
     );
   }
 
@@ -139,5 +149,30 @@ class DokumentasiProvider extends ChangeNotifier {
         _daftarFoto[indeks].copyWith(keterangan: keterangan);
     await _penyimpananService.simpanCatatanJson(_daftarFoto);
     notifyListeners();
+  }
+
+  Future<String?> backupCatatan() async {
+    try {
+      return await _penyimpananService.backupCatatanJson();
+    } catch (e) {
+      _pesanError = 'Gagal membuat backup: $e';
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<List<File>> daftarBackup() =>
+      _penyimpananService.daftarBackupCatatan();
+
+  Future<bool> pulihkanCatatan(String pathBackup) async {
+    try {
+      await _penyimpananService.pulihkanCatatanJson(pathBackup);
+      await muatDariPenyimpanan();
+      return true;
+    } catch (e) {
+      _pesanError = 'Gagal memulihkan backup: $e';
+      notifyListeners();
+      return false;
+    }
   }
 }
