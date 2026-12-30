@@ -135,6 +135,14 @@ class GaleriScreen extends StatelessWidget {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Ubah Judul'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _tampilkanDialogUbahJudul(context, foto);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.delete),
               title: const Text('Hapus Foto'),
               onTap: () async {
@@ -147,6 +155,54 @@ class GaleriScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _tampilkanDialogUbahJudul(
+    BuildContext context,
+    FotoDokumentasi foto,
+  ) async {
+    final controller = TextEditingController(text: foto.judul);
+    String? pesanError;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Ubah Judul Foto'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'Judul foto',
+              errorText: pesanError,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () {
+                final judulBaru = controller.text.trim();
+                if (judulBaru.isEmpty) {
+                  setDialogState(() {
+                    pesanError = 'Judul tidak boleh kosong';
+                  });
+                  return;
+                }
+                context
+                    .read<DokumentasiProvider>()
+                    .ubahJudul(foto.id, judulBaru);
+                Navigator.of(dialogContext).pop();
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
   }
 
   void _tampilkanPilihanSumber(BuildContext context) {
