@@ -9,18 +9,79 @@ import '../widgets/foto_card.dart';
 import 'detail_foto_screen.dart';
 
 /// Layar utama: galeri foto dokumentasi lapangan.
-class GaleriScreen extends StatelessWidget {
+class GaleriScreen extends StatefulWidget {
   const GaleriScreen({super.key});
 
   @override
+  State<GaleriScreen> createState() => _GaleriScreenState();
+}
+
+class _GaleriScreenState extends State<GaleriScreen> {
+  final Set<String> _idTerpilih = {};
+
+  bool get _modeSeleksi => _idTerpilih.isNotEmpty;
+
+  void _ubahSeleksi(String id) {
+    setState(() {
+      if (_idTerpilih.contains(id)) {
+        _idTerpilih.remove(id);
+      } else {
+        _idTerpilih.add(id);
+      }
+    });
+  }
+
+  void _batalSeleksi() {
+    setState(() {
+      _idTerpilih.clear();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final sedangMemuat =
-        context.watch<DokumentasiProvider>().sedangMemuat;
+    final provider = context.watch<DokumentasiProvider>();
+    final sedangMemuat = provider.sedangMemuat;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dokumentasi Lapangan'),
+        leading: _modeSeleksi
+            ? IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: 'Batal seleksi',
+                onPressed: _batalSeleksi,
+              )
+            : null,
+        title: Text(
+          _modeSeleksi
+              ? '${_idTerpilih.length} dipilih'
+              : 'Dokumentasi Lapangan',
+        ),
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
+        actions: _modeSeleksi
+            ? [
+                if (_idTerpilih.length == 1)
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    tooltip: 'Ubah Judul',
+                    onPressed: () {
+                      final id = _idTerpilih.first;
+                      final cocok = provider.daftarFoto
+                          .where((f) => f.id == id);
+                      if (cocok.isNotEmpty) {
+                        final foto = cocok.first;
+                        _batalSeleksi();
+                        _tampilkanDialogUbahJudul(context, foto);
+                      }
+                    },
+                  ),
+                IconButton(
+                  icon: const Icon(Icons.delete),
+                  tooltip: 'Hapus terpilih',
+                  onPressed: () => _konfirmasiHapusBanyak(context, provider),
+                ),
+              ]
+            : null,
       ),
       body: Consumer<DokumentasiProvider>(
         builder: (context, provider, child) {
@@ -42,15 +103,17 @@ class GaleriScreen extends StatelessWidget {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: sedangMemuat
-            ? null
-            : () => _tampilkanPilihanSumber(context),
-        tooltip: 'Tambah foto',
-        child: sedangMemuat
-            ? const CircularProgressIndicator()
-            : const Icon(Icons.add_a_photo),
-      ),
+      floatingActionButton: _modeSeleksi
+          ? null
+          : FloatingActionButton(
+              onPressed: sedangMemuat
+                  ? null
+                  : () => _tampilkanPilihanSumber(context),
+              tooltip: 'Tambah foto',
+              child: sedangMemuat
+                  ? const CircularProgressIndicator()
+                  : const Icon(Icons.add_a_photo),
+            ),
     );
   }
 
@@ -59,9 +122,12 @@ class GaleriScreen extends StatelessWidget {
     DokumentasiProvider provider,
     FotoDokumentasi foto,
   ) {
+    final terpilih = _idTerpilih.contains(foto.id);
     return Dismissible(
       key: ValueKey(foto.id),
-      direction: DismissDirection.endToStart,
+      direction: _modeSeleksi
+          ? DismissDirection.none
+          : DismissDirection.endToStart,
       background: Container(
         color: Colors.red,
         alignment: Alignment.centerRight,
@@ -77,8 +143,15 @@ class GaleriScreen extends StatelessWidget {
       },
       child: FotoCard(
         foto: foto,
-        onTap: () => _bukaDetail(context, foto),
-        onLongPress: () => _tampilkanOpsi(context, provider, foto),
+        terpilih: terpilih,
+        onTap: () {
+          if (_modeSeleksi) {
+            _ubahSeleksi(foto.id);
+          } else {
+            _bukaDetail(context, foto);
+          }
+        },
+        onLongPress: () => _ubahSeleksi(foto.id),
       ),
     );
   }
@@ -115,46 +188,38 @@ class GaleriScreen extends StatelessWidget {
     return hasil ?? false;
   }
 
-  void _tampilkanOpsi(
+  Future<void> _konfirmasiHapusBanyak(
     BuildContext context,
     DokumentasiProvider provider,
-    FotoDokumentasi foto,
-  ) {
-    showModalBottomSheet<void>(
+  ) async {
+    final jumlah = _idTerpilih.length;
+    final hasil = await showDialog<bool>(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.visibility),
-              title: const Text('Lihat Detail'),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _bukaDetail(context, foto);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit),
-              title: const Text('Ubah Judul'),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _tampilkanDialogUbahJudul(context, foto);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete),
-              title: const Text('Hapus Foto'),
-              onTap: () async {
-                Navigator.of(sheetContext).pop();
-                final yakin = await _konfirmasiHapus(context, foto);
-                if (yakin) provider.hapusFoto(foto.id);
-              },
-            ),
-          ],
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus Foto Terpilih'),
+        content: Text('Hapus $jumlah foto terpilih dari galeri?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
       ),
     );
+    if (hasil == true) {
+      final ids = Set<String>.from(_idTerpilih);
+      provider.hapusBanyak(ids);
+      _batalSeleksi();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$jumlah foto dihapus')),
+        );
+      }
+    }
   }
 
   Future<void> _tampilkanDialogUbahJudul(
