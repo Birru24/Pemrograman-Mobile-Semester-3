@@ -83,12 +83,87 @@ class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
     _segarkan();
   }
 
+  Future<void> _buatBackup() async {
+    final provider = context.read<DokumentasiProvider>();
+    final path = await provider.backupCatatan();
+    if (!mounted) return;
+    final pesan = path != null
+        ? 'Backup tersimpan: ${namaBerkas(path)}'
+        : (provider.pesanError ?? 'Gagal membuat backup.');
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
+    if (path != null) _segarkan();
+  }
+
+  Future<void> _tampilkanDialogRestore() async {
+    final provider = context.read<DokumentasiProvider>();
+    final daftarBackup = await provider.daftarBackup();
+    if (!mounted) return;
+    if (daftarBackup.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Belum ada berkas backup JSON.')),
+      );
+      return;
+    }
+
+    final terpilih = await showDialog<File>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Pilih Backup untuk Dipulihkan'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: daftarBackup.length,
+            itemBuilder: (_, indeks) {
+              final file = daftarBackup[indeks];
+              return ListTile(
+                leading: const Icon(Icons.history),
+                title: Text(namaBerkas(file.path)),
+                onTap: () => Navigator.pop(dialogContext, file),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+        ],
+      ),
+    );
+    if (terpilih == null || !mounted) return;
+
+    final berhasil = await provider.pulihkanCatatan(terpilih.path);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          berhasil
+              ? 'Catatan berhasil dipulihkan dari ${namaBerkas(terpilih.path)}.'
+              : (provider.pesanError ?? 'Gagal memulihkan catatan.'),
+        ),
+      ),
+    );
+    _segarkan();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Daftar Berkas'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.backup),
+            tooltip: 'Backup JSON',
+            onPressed: _buatBackup,
+          ),
+          IconButton(
+            icon: const Icon(Icons.restore),
+            tooltip: 'Restore JSON',
+            onPressed: _tampilkanDialogRestore,
+          ),
           PopupMenuButton<UrutanBerkas>(
             icon: const Icon(Icons.sort),
             tooltip: 'Urutkan berkas',
